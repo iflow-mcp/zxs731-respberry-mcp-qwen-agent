@@ -20,7 +20,6 @@ import subprocess
 # 设置 XDG_RUNTIME_DIR 环境变量
 xdg_runtime_dir = '/run/user/{}'.format(os.getuid())
 os.environ['XDG_RUNTIME_DIR'] = xdg_runtime_dir
-import pygame   
 
 quitReg=False
 pause=False
@@ -28,7 +27,14 @@ playing=False
 # Create an MCP server
 mcp = FastMCP("MusicPlayer")
 # 初始化pygame  
-pygame.init()  
+try:
+    import pygame
+    pygame.init()
+    pygame_available = True
+except (ImportError, Exception) as e:
+    print(f"pygame not available: {e}")
+    pygame_available = False
+
 @mcp.tool()
 def search_music(song_name:str)-> str:
     """
@@ -101,13 +107,17 @@ def downloadAndPlay(music_json,index):
 
     
     try:
-        # 播放音乐  
-        pygame.mixer.music.load(temp_file_name)  
-        pygame.mixer.music.play()
-        playing=True
-        pause = False
-        print(songName)
-        return songName
+        if pygame_available:
+            # 播放音乐  
+            pygame.mixer.music.load(temp_file_name)  
+            pygame.mixer.music.play()
+            playing=True
+            pause = False
+            print(songName)
+            return songName
+        else:
+            print(f"pygame not available, skipping playback for {songName}")
+            return songName
     except Exception as e:  
         print("failed play try next one")
         playing=False
@@ -137,7 +147,8 @@ def stopplay():
         播放状态: 已停止
     """
     global playing, pause 
-    pygame.mixer.music.stop()  
+    if pygame_available:
+        pygame.mixer.music.stop()  
     playing=False
     pause = False
     return "已停止。"
@@ -151,7 +162,8 @@ def pauseplay():
         播放状态: 已暂停
     """
     global playing, pause
-    pygame.mixer.music.pause()
+    if pygame_available:
+        pygame.mixer.music.pause()
     playing=False
     pause = True
     return "已暂停。"
@@ -165,7 +177,8 @@ def unpauseplay():
         播放状态: 已恢复播放
     """
     global playing, pause
-    pygame.mixer.music.unpause()
+    if pygame_available:
+        pygame.mixer.music.unpause()
     playing=True
     pause = False
     return "已恢复播放"
@@ -175,4 +188,6 @@ if __name__ == "__main__":
    print("Server running")
    mcp.run(transport='stdio')
 
-
+def main():
+   print("Server running")
+   mcp.run(transport='stdio')
